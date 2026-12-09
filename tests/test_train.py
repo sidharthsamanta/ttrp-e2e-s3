@@ -44,3 +44,21 @@ def test_calibration_counts_and_averages_known_probabilities():
     assert result.iloc[0]["mean_prediction"] == pytest.approx(0.05)
     assert result.iloc[0]["actual_share"] == pytest.approx(0.5)
     assert metrics(y, [0.0, 0.1, 0.45, 1.0])["log_loss"] > 0
+
+
+def test_repeatable_model_has_identical_serialized_hash(tmp_path):
+    import hashlib
+    import joblib
+    data = pd.DataFrame({key: list(range(12)) for key in FEATURES[:-1]})
+    data["month_of_year"] = "01"
+    data["buys_next_month"] = [0, 1] * 6
+    valid = data.assign(month_of_year="02")
+    hashes, reports = [], []
+    for run in range(2):
+        pipeline, report, _ = fit(data, valid, "tree", {"random_state": 7, "max_depth": 3})
+        file = tmp_path / f"model-{run}.joblib"
+        joblib.dump(pipeline, file)
+        hashes.append(hashlib.sha256(file.read_bytes()).hexdigest())
+        reports.append(report)
+    assert hashes[0] == hashes[1]
+    assert reports[0] == reports[1]
