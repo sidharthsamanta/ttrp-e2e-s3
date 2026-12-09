@@ -1,5 +1,7 @@
 """Score the next unlabelled month using the frozen model."""
 import argparse
+import hashlib
+import json
 from pathlib import Path
 import joblib
 
@@ -22,6 +24,17 @@ def main():
     result = next_month[["Customer_ID", "forecast_month"]].assign(p_buy=probabilities)
     if args.omit_one:
         result = result.iloc[:-1]
+    if not result["Customer_ID"].is_unique:
+        raise SystemExit("A customer appears more than once in the forecast.")
+    digest = hashlib.sha256()
+    for path in sorted(p for p in RAW.rglob("*") if p.is_file()):
+        name = path.relative_to(RAW).as_posix()
+        digest.update(f"{name}\n{hashlib.sha256(path.read_bytes()).hexdigest()}\n".encode())
+    Path("reports/score_run.json").write_text(json.dumps({
+        "data_sha": digest.hexdigest(),
+        "model_sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
+        "forecast_month": str(next_month["forecast_month"].iloc[0]),
+    }, indent=2) + "\n")
     result.sort_values("Customer_ID").to_csv("reports/scores.csv", index=False)
 
 
