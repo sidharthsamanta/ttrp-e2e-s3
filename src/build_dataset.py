@@ -71,6 +71,8 @@ def build(orders, items, months):
     fulfilled_items = items.assign(value=lambda i: i.Quantity * i.Unit_Price_INR)
     rows = []
     for month in months:
+        # Inclusive six-month lower bound, exclusive forecast-month upper bound.
+        # All narrower feature windows below operate only on this historical subset.
         history = fulfilled[fulfilled.period.ge(month - 6) & fulfilled.period.lt(month)]
         purchased = set(fulfilled.loc[fulfilled.period.eq(month), "Customer_ID"])
         recent_lines = fulfilled_items.merge(history.loc[history.period.ge(month - 3), ["Order_ID", "Customer_ID"]], on="Order_ID")
