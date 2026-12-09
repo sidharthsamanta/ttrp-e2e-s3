@@ -41,3 +41,7 @@ def score(query: ScoreRequest):
             return JSONResponse({"error": f"Unknown customer: {customer}"}, status_code=404)
     return {"forecast_month": "2026-01", "scores": [
         {"Customer_ID": customer, "p_buy": rows[customer]} for customer in query.customers]}
+
+@app.get("/drift")
+def drift():
+    return json.loads(Path("reports/drift.json").read_text())
