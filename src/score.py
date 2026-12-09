@@ -22,7 +22,7 @@ def main():
     result = next_month[["Customer_ID", "forecast_month"]].assign(p_buy=probabilities)
     if args.omit_one:
         result = result.iloc[:-1]
-    result.to_csv("reports/scores.csv", index=False)
+    result.sort_values("Customer_ID").to_csv("reports/scores.csv", index=False)
 
 
 if __name__ == "__main__":
