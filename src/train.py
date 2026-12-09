@@ -70,13 +70,12 @@ def main():
     if model_choice == "baseline":
         model = ConstantProbability(p)
     joblib.dump(model, path)
-    if chosen == "tree":
-        bands = calibration(validation[TARGET], probs)
-        bands.to_csv(reports / "calibration.csv")
-        lines = ["| Band | Rows | Mean prediction | Actual share |", "| --- | --- | --- | --- |"]
-        for band, row in bands.iterrows():
-            lines.append(f"| {band} | {int(row['rows'])} | {row['mean_prediction']:.4f} | {row['actual_share']:.4f} |")
-        (reports / "calibration.md").write_text("# Validation calibration\n\n" + "\n".join(lines) + "\n")
+    bands = calibration(validation[TARGET], probs)
+    bands.to_csv(reports / "calibration.csv")
+    lines = ["| Band | Rows | Mean prediction | Actual share |", "| --- | --- | --- | --- |"]
+    for band, row in bands.iterrows():
+        lines.append(f"| {band} | {int(row['rows'])} | {row['mean_prediction']:.4f} | {row['actual_share']:.4f} |")
+    (reports / "calibration.md").write_text("# Validation calibration\n\n" + "\n".join(lines) + "\n")
     metric_path = reports / "metrics.json"
     existing = json.loads(metric_path.read_text()) if metric_path.exists() else {}
     metric_path.write_text(json.dumps(existing | result, sort_keys=True, indent=2) + "\n")
