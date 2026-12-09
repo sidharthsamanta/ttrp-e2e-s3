@@ -20,3 +20,30 @@ data:             ## build the dataset (the example only loads and checks orders
 
 test:             ## run every test, the same way GitHub Actions does
 	$(PY) .ttrp/run_tests.py
+
+.PHONY: split baseline
+split:
+	$(PY) -m src.split
+
+baseline:
+	$(PY) -m src.baseline
+
+MODEL ?= tree
+.PHONY: train
+train:
+	$(PY) -m src.train $(MODEL)
+
+.PHONY: score
+score:
+	$(PY) -m src.score --source events
+	$(PY) -m src.drift events
+
+.PHONY: serve
+serve:
+	$(PY) -m uvicorn src.service:app --host 0.0.0.0 --port 8000
+.PHONY: freeze test-once
+freeze:
+	$(PY) -m src.test_once --freeze
+
+test-once:
+	$(PY) -m src.test_once
