@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
@@ -24,7 +25,7 @@ TARGET = COLUMNS[-1]
 
 
 def metrics(y, p):
-    return dict(brier=brier_score_loss(y, p), log_loss=log_loss(y, p, labels=[0, 1]), roc_auc=roc_auc_score(y, p))
+    return dict(brier=brier_score_loss(y, p), log_loss=log_loss(y, np.clip(p, 1e-6, 1-1e-6), labels=[0, 1]), roc_auc=roc_auc_score(y, p))
 
 
 def fit(train, validation, kind, settings):
@@ -70,7 +71,12 @@ def main():
         model = ConstantProbability(p)
     joblib.dump(model, path)
     if chosen == "tree":
-        calibration(validation[TARGET], probs).to_csv(reports / "calibration.csv")
+        bands = calibration(validation[TARGET], probs)
+        bands.to_csv(reports / "calibration.csv")
+        lines = ["| Band | Rows | Mean prediction | Actual share |", "| --- | --- | --- | --- |"]
+        for band, row in bands.iterrows():
+            lines.append(f"| {band} | {int(row['rows'])} | {row['mean_prediction']:.4f} | {row['actual_share']:.4f} |")
+        (reports / "calibration.md").write_text("# Validation calibration\n\n" + "\n".join(lines) + "\n")
     metric_path = reports / "metrics.json"
     existing = json.loads(metric_path.read_text()) if metric_path.exists() else {}
     metric_path.write_text(json.dumps(existing | result, sort_keys=True, indent=2) + "\n")

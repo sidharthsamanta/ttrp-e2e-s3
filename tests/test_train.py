@@ -34,3 +34,13 @@ def test_fit_never_receives_validation_rows(monkeypatch):
     monkeypatch.setattr(Pipeline, "fit", guarded_fit)
     fit(train, valid, "logreg", {})
     assert calls == [train.index.tolist()]
+
+
+def test_calibration_counts_and_averages_known_probabilities():
+    from src.train import calibration, metrics
+    y = pd.Series([0, 1, 0, 1])
+    result = calibration(y, [0.0, 0.1, 0.45, 1.0])
+    assert result["rows"].tolist() == [2, 0, 1, 0, 1]
+    assert result.iloc[0]["mean_prediction"] == pytest.approx(0.05)
+    assert result.iloc[0]["actual_share"] == pytest.approx(0.5)
+    assert metrics(y, [0.0, 0.1, 0.45, 1.0])["log_loss"] > 0
