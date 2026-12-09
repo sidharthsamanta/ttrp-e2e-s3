@@ -36,6 +36,7 @@ train:
 .PHONY: score
 score:
 	$(PY) -m src.score --source events
+	$(PY) -m src.drift events
 
 .PHONY: serve
 serve:
